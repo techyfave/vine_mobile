@@ -6,6 +6,8 @@
  *   one refresh call, because the backend treats reuse of an old refresh token as theft.
  * - On 426 (app too old), notifies the app so it can show the update screen.
  * - If refreshing fails, tokens are cleared and the app returns to sign-in.
+ * - Every request has a time limit, and requests that run long are reported so the app can say
+ *   the server is waking up (free hosting sleeps when idle and takes about a minute to start).
  */
 import createClient, { type Middleware } from 'openapi-fetch';
 
@@ -36,6 +38,55 @@ export function onUpdateRequired(fn: Listener) {
   };
 }
 
+// --- Time limits and slow-request tracking --------------------------------------------------
+
+/** Long enough for a sleeping server to wake (~1 min); short enough that nothing spins forever. */
+const REQUEST_TIMEOUT_MS = 75_000;
+/** After this long a request counts as slow and the app shows a "waking up" note. */
+const SLOW_AFTER_MS = 5_000;
+
+let slowCount = 0;
+const slowListeners = new Set<Listener>();
+
+/** True while at least one request has been running longer than SLOW_AFTER_MS. */
+export function isNetworkSlow() {
+  return slowCount > 0;
+}
+
+export function onNetworkSlowChange(fn: Listener) {
+  slowListeners.add(fn);
+  return () => {
+    slowListeners.delete(fn);
+  };
+}
+
+function setSlow(delta: 1 | -1) {
+  const was = slowCount > 0;
+  slowCount += delta;
+  if (was !== slowCount > 0) slowListeners.forEach((fn) => fn());
+}
+
+/** fetch with a time limit. A timeout rejects like a network failure so errorMessage() handles it. */
+async function timedFetch(input: Request | string, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  let slow = false;
+  const slowTimer = setTimeout(() => {
+    slow = true;
+    setSlow(1);
+  }, SLOW_AFTER_MS);
+  const limit = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (controller.signal.aborted) throw new TypeError('Network request failed (timed out)');
+    throw err;
+  } finally {
+    clearTimeout(slowTimer);
+    clearTimeout(limit);
+    if (slow) setSlow(-1);
+  }
+}
+
 const NO_AUTH_PATHS = ['/api/v1/auth/login/', '/api/v1/auth/register/', '/api/v1/auth/refresh/'];
 
 let refreshInFlight: Promise<string | null> | null = null;
@@ -47,7 +98,7 @@ export function refreshAccessToken(): Promise<string | null> {
       const refresh = await getRefreshToken();
       if (!refresh) return null;
       try {
-        const res = await fetch(`${API_URL}/api/v1/auth/refresh/`, {
+        const res = await timedFetch(`${API_URL}/api/v1/auth/refresh/`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...clientHeaders() },
           body: JSON.stringify({ refresh }),
@@ -111,14 +162,14 @@ const authMiddleware: Middleware = {
     if (!newToken) return undefined;
     const retry = new Request(original, { headers: new Headers(original.headers) });
     retry.headers.set('Authorization', `Bearer ${newToken}`);
-    return toResponse(await fetch(retry));
+    return toResponse(await timedFetch(retry));
   },
   onError({ id }) {
     pendingRetries.delete(id);
   },
 };
 
-export const api = createClient<paths>({ baseUrl: API_URL });
+export const api = createClient<paths>({ baseUrl: API_URL, fetch: (request) => timedFetch(request) });
 api.use(authMiddleware);
 
 /**

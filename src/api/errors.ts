@@ -27,6 +27,9 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
 
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
+  if (err instanceof Error && /timed out/.test(err.message)) {
+    return 'Vine is taking too long to respond. Please try again in a minute.';
+  }
   if (err instanceof Error && /Network request failed|fetch failed/.test(err.message)) {
     return "Can't reach Vine. Check your connection and try again.";
   }

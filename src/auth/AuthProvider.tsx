@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { api, onSessionExpired, onUpdateRequired, type Schemas } from '@/api/client';
-import { unwrap } from '@/api/errors';
+import { ApiError, unwrap } from '@/api/errors';
 import { clearTokens, loadTokens, saveTokens } from '@/api/tokens';
 import { deviceInfo } from '@/lib/device';
 import { identify } from '@/lib/sentry';
@@ -12,7 +12,8 @@ import type { SocialCredential } from './social';
 
 type User = Schemas['UserProfileSchema'];
 type SignUpInput = { email: string; first_name: string; last_name: string; password: string; confirm_password: string };
-type Status = 'loading' | 'signedOut' | 'signedIn';
+/** offline: signed in on this device, but the server couldn't be reached at launch. */
+type Status = 'loading' | 'offline' | 'signedOut' | 'signedIn';
 
 type AuthContextValue = {
   status: Status;
@@ -23,6 +24,8 @@ type AuthContextValue = {
   socialSignIn: (credential: SocialCredential) => Promise<void>;
   signOut: () => Promise<void>;
   reloadUser: () => Promise<User | null>;
+  /** Try restoring the saved session again (after 'offline'). */
+  retryRestore: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -45,7 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return me;
   }, []);
 
-  // Restore the session on launch.
+  // Restore the session on launch (and again on "Try again"). Only sign out when the server says the
+  // session is no good; if it can't be reached (offline, timed out, still starting up), keep it.
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   useEffect(() => {
     (async () => {
       const stored = await loadTokens();
@@ -53,11 +58,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         await reloadUser();
         setStatus('signedIn');
-      } catch {
-        reset();
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) reset();
+        else setStatus('offline');
       }
     })();
-  }, [reloadUser, reset]);
+  }, [reloadUser, reset, restoreAttempt]);
+
+  const retryRestore = useCallback(() => {
+    setStatus('loading');
+    setRestoreAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => identify(user?.id ?? null), [user]);
   useEffect(() => onSessionExpired(reset), [reset]);
@@ -118,8 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reset]);
 
   const value = useMemo(
-    () => ({ status, user, updateRequired, signIn, signUp, socialSignIn, signOut, reloadUser }),
-    [status, user, updateRequired, signIn, signUp, socialSignIn, signOut, reloadUser],
+    () => ({ status, user, updateRequired, signIn, signUp, socialSignIn, signOut, reloadUser, retryRestore }),
+    [status, user, updateRequired, signIn, signUp, socialSignIn, signOut, reloadUser, retryRestore],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
