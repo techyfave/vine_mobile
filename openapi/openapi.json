@@ -3444,7 +3444,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -3478,13 +3485,39 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "when",
+            "schema": {
+              "default": "upcoming",
+              "enum": [
+                "upcoming",
+                "past"
+              ],
+              "title": "When",
+              "type": "string"
+            },
+            "required": false
           }
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
           }
         },
+        "description": "Upcoming events (including ones happening now), soonest first; or past events, most recent first.",
         "tags": [
           "Pages"
         ],
@@ -3499,6 +3532,106 @@
       "get": {
         "operationId": "apps_pages_api_page_event_detail",
         "summary": "Page Event Detail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pages"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "apps_pages_api_page_event_update",
+        "summary": "Page Event Update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "event_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pages"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPatchSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "apps_pages_api_page_event_delete",
+        "summary": "Page Event Delete",
         "parameters": [
           {
             "in": "path",
@@ -4253,6 +4386,41 @@
       }
     },
     "/api/v1/pages/{slug}/organization/settings": {
+      "get": {
+        "operationId": "apps_pages_api_page_organization_settings_get",
+        "summary": "Page Organization Settings Get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgSettingsOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Pages"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      },
       "patch": {
         "operationId": "apps_pages_api_page_organization_settings",
         "summary": "Page Organization Settings",
@@ -4269,7 +4437,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgSettingsOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -4309,7 +4484,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -4337,7 +4519,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -4377,7 +4566,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferOut"
+                }
+              }
+            }
           }
         },
         "description": "Ask to move your home to this Page (another branch or the HQ of your organization).",
@@ -4416,7 +4612,18 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransferOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
           }
         },
         "description": "Pending moves into this Page, for people who manage its members.",
@@ -4457,7 +4664,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -4507,7 +4721,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferOut"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -8508,6 +8729,54 @@
         "title": "PaginatedResponse[MemberOut]",
         "type": "object"
       },
+      "EventOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "start_datetime": {
+            "title": "Start Datetime",
+            "type": "string"
+          },
+          "end_datetime": {
+            "title": "End Datetime",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "is_online": {
+            "title": "Is Online",
+            "type": "boolean"
+          },
+          "stream_link": {
+            "title": "Stream Link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "start_datetime",
+          "end_datetime",
+          "location",
+          "is_online",
+          "stream_link"
+        ],
+        "title": "EventOut",
+        "type": "object"
+      },
       "EventCreateSchema": {
         "properties": {
           "title": {
@@ -8562,6 +8831,96 @@
           "end_datetime"
         ],
         "title": "EventCreateSchema",
+        "type": "object"
+      },
+      "EventPatchSchema": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "start_datetime": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Datetime"
+          },
+          "end_datetime": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Datetime"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "is_online": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Online"
+          },
+          "stream_link": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream Link"
+          }
+        },
+        "title": "EventPatchSchema",
         "type": "object"
       },
       "AnnouncementOut": {
@@ -8826,6 +9185,35 @@
             },
             "title": "Capabilities",
             "type": "array"
+          },
+          "grantable_roles": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RoleOptionOut"
+            },
+            "title": "Grantable Roles",
+            "type": "array"
+          },
+          "org_home": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending_transfer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Transfer Id"
           }
         },
         "required": [
@@ -8834,6 +9222,24 @@
           "capabilities"
         ],
         "title": "PageMeOut",
+        "type": "object"
+      },
+      "RoleOptionOut": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "label"
+        ],
+        "title": "RoleOptionOut",
         "type": "object"
       },
       "RoleAssignmentOut": {
@@ -8850,8 +9256,29 @@
             "title": "Username",
             "type": "string"
           },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "profile_picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Picture"
+          },
           "role": {
             "title": "Role",
+            "type": "string"
+          },
+          "role_label": {
+            "default": "",
+            "title": "Role Label",
             "type": "string"
           },
           "granted_at": {
@@ -9037,6 +9464,19 @@
         "title": "LinkDecisionSchema",
         "type": "object"
       },
+      "OrgSettingsOut": {
+        "properties": {
+          "hq_can_view_branch_members": {
+            "title": "Hq Can View Branch Members",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hq_can_view_branch_members"
+        ],
+        "title": "OrgSettingsOut",
+        "type": "object"
+      },
       "OrgSettingsSchema": {
         "properties": {
           "hq_can_view_branch_members": {
@@ -9048,6 +9488,62 @@
           "hq_can_view_branch_members"
         ],
         "title": "OrgSettingsSchema",
+        "type": "object"
+      },
+      "VerificationOut": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerificationRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "VerificationOut",
+        "type": "object"
+      },
+      "VerificationRequestOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "legal_name": {
+            "title": "Legal Name",
+            "type": "string"
+          },
+          "submitted_at": {
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "reviewer_notes": {
+            "title": "Reviewer Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "legal_name",
+          "submitted_at",
+          "reviewer_notes"
+        ],
+        "title": "VerificationRequestOut",
         "type": "object"
       },
       "VerificationSubmitSchema": {
@@ -9101,6 +9597,52 @@
           "contact_email"
         ],
         "title": "VerificationSubmitSchema",
+        "type": "object"
+      },
+      "TransferOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          },
+          "from_page": {
+            "$ref": "#/components/schemas/PageCardOut"
+          },
+          "to_page": {
+            "$ref": "#/components/schemas/PageCardOut"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "username",
+          "from_page",
+          "to_page",
+          "note",
+          "status",
+          "created_at"
+        ],
+        "title": "TransferOut",
         "type": "object"
       },
       "TransferRequestSchema": {

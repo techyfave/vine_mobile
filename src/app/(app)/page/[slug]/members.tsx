@@ -3,13 +3,23 @@ import { useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
-import { can, type Member, useMembers, useModerateMember, usePageMe, useRemoveMember } from '@/features/pages/api';
+import {
+  can,
+  type Member,
+  useDecideTransfer,
+  useIncomingTransfers,
+  useMembers,
+  useModerateMember,
+  useOrganization,
+  usePageMe,
+  useRemoveMember,
+} from '@/features/pages/api';
 import { Tabs } from '@/features/pages/components';
 import { routes } from '@/lib/routes';
 import { AppText, Avatar, Button, Skeleton } from '@/ui/components';
 import { colors, radius, space } from '@/ui/theme';
 
-type Status = 'approved' | 'pending' | 'banned';
+type Status = 'approved' | 'pending' | 'banned' | 'moves';
 
 /**
  * Who belongs to a Page. Members see the member list; managers also see join requests and bans and can act.
@@ -20,7 +30,11 @@ export default function Members() {
   const me = usePageMe(slug);
   const manager = can(me.data, 'page.members.manage');
   const [status, setStatus] = useState<Status>('approved');
-  const list = useMembers(slug, manager ? status : 'approved', !me.isLoading);
+  const org = useOrganization(slug);
+  const inOrg = Boolean(org.data);
+  const list = useMembers(slug, manager && status !== 'moves' ? status : 'approved', !me.isLoading && status !== 'moves');
+  const moves = useIncomingTransfers(slug, manager && inOrg && status === 'moves');
+  const decide = useDecideTransfer(slug);
   const moderate = useModerateMember(slug);
   const remove = useRemoveMember(slug);
   const fail = (err: unknown) => Alert.alert("Couldn't update", errorMessage(err));
@@ -69,12 +83,39 @@ export default function Members() {
             { key: 'approved' as Status, label: 'Members' },
             { key: 'pending' as Status, label: 'Requests' },
             { key: 'banned' as Status, label: 'Banned' },
+            ...(inOrg ? [{ key: 'moves' as Status, label: 'Moving here' }] : []),
           ]}
           value={status}
           onChange={setStatus}
         />
       ) : null}
-      {list.isError ? (
+      {status === 'moves' ? (
+        <FlatList
+          data={moves.data ?? []}
+          keyExtractor={(t) => t.id}
+          contentContainerStyle={{ gap: space.sm, paddingBottom: space.xxl }}
+          renderItem={({ item }) => (
+            <View style={[styles.row, { flexDirection: 'column', alignItems: 'stretch' }]}>
+              <Pressable onPress={() => router.push(routes.profile(item.username))} accessibilityRole="link">
+                <AppText variant="bodyBold">@{item.username}</AppText>
+                <AppText variant="caption" color={colors.textMuted}>
+                  Moving from {item.from_page.name}
+                </AppText>
+                {item.note ? <AppText style={{ marginTop: space.xs }}>{item.note}</AppText> : null}
+              </Pressable>
+              <View style={[styles.buttons, { marginTop: space.sm }]}>
+                <Button title="Approve" size="sm" style={{ flex: 1 }} onPress={() => decide.mutate({ id: item.id, approve: true }, { onError: fail })} />
+                <Button title="Decline" size="sm" variant="outline" style={{ flex: 1 }} onPress={() => decide.mutate({ id: item.id, approve: false }, { onError: fail })} />
+              </View>
+            </View>
+          )}
+          ListEmptyComponent={
+            <AppText color={colors.textMuted} style={{ textAlign: 'center', marginTop: space.xl }}>
+              {moves.isLoading ? 'Loading…' : moves.isError ? errorMessage(moves.error) : 'Nobody is waiting to move here.'}
+            </AppText>
+          }
+        />
+      ) : list.isError ? (
         <AppText color={colors.textMuted} style={{ textAlign: 'center' }}>
           {errorMessage(list.error)}
         </AppText>
