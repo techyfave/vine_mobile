@@ -11,11 +11,14 @@ import { PostCard, PostCardSkeleton } from '@/features/feed/PostCard';
 import {
   type Announcement,
   can,
+  type PageEvent,
   pickAndUploadPageImage,
   useAnnouncements,
+  useEvents,
   useFollowPage,
   useJoinPage,
   useLeavePage,
+  useMoveHere,
   useNotificationPrefs,
   useOrganization,
   usePage,
@@ -23,7 +26,7 @@ import {
   usePageMe,
   useSetNotificationPrefs,
 } from '@/features/pages/api';
-import { AnnouncementCard, PageLogo, PageRow, pageTypeLabel, Tabs, VerifiedMark } from '@/features/pages/components';
+import { AnnouncementCard, EventCard, PageLogo, PageRow, pageTypeLabel, Tabs, VerifiedMark } from '@/features/pages/components';
 import { remoteImage } from '@/lib/media';
 import { routes } from '@/lib/routes';
 import { ActionSheet, type SheetAction } from '@/ui/ActionSheet';
@@ -35,8 +38,8 @@ import { colors, radius, space } from '@/ui/theme';
 const COVER_HEIGHT = 170;
 const LOGO = 96;
 
-type Tab = 'posts' | 'announcements' | 'about' | 'branches';
-type Item = { key: string; post?: Post; announcement?: Announcement };
+type Tab = 'posts' | 'announcements' | 'events' | 'about' | 'branches';
+type Item = { key: string; post?: Post; announcement?: Announcement; event?: PageEvent };
 
 /** A church (or any) Page: cover, logo, follow/join, then its posts, announcements, details and branches. */
 export default function PageScreen() {
@@ -48,6 +51,8 @@ export default function PageScreen() {
   const [tab, setTab] = useState<Tab>('posts');
   const feed = usePageFeed(slug);
   const announcements = useAnnouncements(slug, tab === 'announcements');
+  const events = useEvents(slug, 'upcoming', tab === 'events');
+  const move = useMoveHere(slug);
   const follow = useFollowPage(slug);
   const join = useJoinPage(slug);
   const leave = useLeavePage(slug);
@@ -65,6 +70,9 @@ export default function PageScreen() {
   const canPost = can(m, 'posts.publish');
   const isOwner = Boolean(m?.roles.includes('owner'));
   const hasAlerts = hasFeature('announcements') || hasFeature('live');
+  const canManageEvents = can(m, 'events.manage');
+  const showTeam = hasFeature('membership') && (can(m, 'page.members.view') || Boolean(m?.grantable_roles.length));
+  const homeElsewhere = m?.org_home && m.org_home.slug !== slug ? m.org_home : null;
   const isMember = m?.membership === 'approved';
   const banned = m?.membership === 'banned';
   const fail = (title: string) => (err: unknown) => Alert.alert(title, errorMessage(err));
@@ -82,9 +90,14 @@ export default function PageScreen() {
 
   const manageActions: SheetAction[] = [
     ...(canAnnounce ? [{ label: 'Post an announcement', onPress: () => router.push(routes.pageAnnounce(slug)) }] : []),
+    ...(canManageEvents ? [{ label: 'Add an event', onPress: () => router.push(routes.pageEventForm(slug)) }] : []),
     ...(canManageMembers ? [{ label: 'Members & requests', onPress: () => router.push(routes.pageMembers(slug)) }] : []),
+    ...(showTeam ? [{ label: 'Team', hint: 'Admins and other roles', onPress: () => router.push(routes.pageTeam(slug)) }] : []),
     ...(canManageBranches ? [{ label: 'Branches', hint: 'Campuses and your organization', onPress: () => router.push(routes.pageBranches(slug)) }] : []),
     ...(canEdit ? [{ label: 'Edit Page', onPress: () => router.push(routes.pageEdit(slug)) }] : []),
+    ...(isOwner && !p?.is_verified
+      ? [{ label: 'Get verified', hint: 'The check mark, needed for giving', onPress: () => router.push(routes.pageVerify(slug)) }]
+      : []),
   ];
 
   const membershipActions: SheetAction[] =
@@ -107,6 +120,7 @@ export default function PageScreen() {
   const tabs: { key: Tab; label: string }[] = [
     { key: 'posts', label: 'Posts' },
     ...(hasFeature('announcements') ? [{ key: 'announcements' as Tab, label: 'Announcements' }] : []),
+    ...(hasFeature('events') ? [{ key: 'events' as Tab, label: 'Events' }] : []),
     { key: 'about', label: 'About' },
     ...(showBranches ? [{ key: 'branches' as Tab, label: 'Branches' }] : []),
   ];
@@ -116,7 +130,9 @@ export default function PageScreen() {
       ? (feed.data?.pages.flatMap((pg) => pg.results) ?? []).map((post) => ({ key: post.id, post }))
       : tab === 'announcements'
         ? (announcements.data ?? []).map((a) => ({ key: a.id, announcement: a }))
-        : [];
+        : tab === 'events'
+          ? (events.data ?? []).map((e) => ({ key: e.id, event: e }))
+          : [];
 
   const header = (
     <View>
@@ -234,6 +250,26 @@ export default function PageScreen() {
                 )}
               </View>
             ) : null}
+            {homeElsewhere && m ? (
+              <Button
+                title={m.pending_transfer_id ? 'Move requested · Cancel' : `Make this my home (from ${homeElsewhere.name})`}
+                variant="outline"
+                size="sm"
+                loading={move.isPending}
+                onPress={() =>
+                  m.pending_transfer_id
+                    ? move.mutate(m.pending_transfer_id, { onError: fail("Couldn't cancel") })
+                    : Alert.alert(
+                        `Make ${p.name} your home?`,
+                        `${p.name} will review your request. Once approved you move here from ${homeElsewhere.name}, and any roles you hold there end.`,
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Ask to move', onPress: () => move.mutate(undefined, { onError: fail("Couldn't send request") }) },
+                        ],
+                      )
+                }
+              />
+            ) : null}
             {canPost ? (
               <Button title="Create a post" onPress={() => router.push(routes.pagePost(slug, p.name, p.has_members))} />
             ) : null}
@@ -253,6 +289,9 @@ export default function PageScreen() {
           <Tabs tabs={tabs} value={tab} onChange={setTab} />
           {tab === 'announcements' && canAnnounce ? (
             <Button title="Post an announcement" size="sm" onPress={() => router.push(routes.pageAnnounce(slug))} />
+          ) : null}
+          {tab === 'events' && canManageEvents ? (
+            <Button title="Add an event" size="sm" onPress={() => router.push(routes.pageEventForm(slug))} />
           ) : null}
         </View>
       ) : null}
@@ -274,6 +313,12 @@ export default function PageScreen() {
           title="No announcements"
           body={isMember ? undefined : 'Announcements are shared with members. Join to see them.'}
         />
+      )
+    ) : tab === 'events' ? (
+      events.isLoading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : (
+        <EmptyCard title="No upcoming events" body={canManageEvents ? 'Add services, meetups and anything else coming up.' : undefined} />
       )
     ) : tab === 'about' && p ? (
       <About page={p} />
@@ -318,7 +363,13 @@ export default function PageScreen() {
         ListHeaderComponent={header}
         renderItem={({ item, index }) => (
           <Animated.View entering={enter.rise(staggerDelay(index % 20))} exiting={exit.fade()} style={{ paddingHorizontal: space.md }}>
-            {item.post ? <PostCard post={item.post} /> : item.announcement ? <AnnouncementCard item={item.announcement} onPage={slug} /> : null}
+            {item.post ? (
+              <PostCard post={item.post} />
+            ) : item.announcement ? (
+              <AnnouncementCard item={item.announcement} onPage={slug} />
+            ) : item.event ? (
+              <EventCard event={item.event} onPress={() => router.push(routes.pageEvent(slug, item.event!.id))} />
+            ) : null}
           </Animated.View>
         )}
         ItemSeparatorComponent={() => <View style={{ height: space.md }} />}

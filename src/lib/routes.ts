@@ -20,6 +20,11 @@ export const routes = {
   pagePost: (slug: string, name: string, hasMembers: boolean) =>
     `/create-post?page=${encodeURIComponent(slug)}&pageName=${encodeURIComponent(name)}${hasMembers ? '&members=1' : ''}` as Href,
   pageEdit: (slug: string) => `/page/${encodeURIComponent(slug)}/edit` as Href,
+  pageEvent: (slug: string, id: string) => `/page/${encodeURIComponent(slug)}/event/${encodeURIComponent(id)}` as Href,
+  pageEventForm: (slug: string, id?: string) =>
+    `/page/${encodeURIComponent(slug)}/event-form${id ? `?id=${encodeURIComponent(id)}` : ''}` as Href,
+  pageTeam: (slug: string) => `/page/${encodeURIComponent(slug)}/team` as Href,
+  pageVerify: (slug: string) => `/page/${encodeURIComponent(slug)}/verify` as Href,
   pages: '/pages' as Href,
   newPage: '/pages/new' as Href,
 };

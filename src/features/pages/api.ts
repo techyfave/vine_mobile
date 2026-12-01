@@ -19,6 +19,10 @@ export type BranchLink = Schemas['BranchLinkOut'];
 export type Member = Schemas['MemberOut'];
 export type MyPages = Schemas['MyPagesOut'];
 export type PageType = Schemas['PageTypeOut'];
+export type PageEvent = Schemas['EventOut'];
+export type RoleAssignment = Schemas['RoleAssignmentOut'];
+export type Verification = Schemas['VerificationOut'];
+export type Transfer = Schemas['TransferOut'];
 
 type Slug = { params: { path: { slug: string } } };
 const at = (slug: string): Slug => ({ params: { path: { slug } } });
@@ -281,6 +285,175 @@ export function useUpdatePage(slug: string) {
       qc.setQueryData([...pageKey(slug), 'detail'], page);
       qc.invalidateQueries({ queryKey: ['pages', 'mine'] });
     },
+  });
+}
+
+// --- Events -----------------------------------------------------------------------------------
+
+export function useEvents(slug: string, when: 'upcoming' | 'past' = 'upcoming', enabled = true) {
+  return useQuery({
+    queryKey: [...pageKey(slug), 'events', when],
+    enabled,
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/pages/{slug}/events', { params: { path: { slug }, query: { when } } })),
+  });
+}
+
+export function useEvent(slug: string, id: string | undefined) {
+  return useQuery({
+    queryKey: [...pageKey(slug), 'event', id],
+    enabled: Boolean(id),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/pages/{slug}/events/{event_id}', { params: { path: { slug, event_id: id! } } })),
+  });
+}
+
+export type EventInput = Schemas['EventCreateSchema'];
+
+/** Create (no id) or update an event. */
+export function useSaveEvent(slug: string, id?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: EventInput) =>
+      unwrap(
+        id
+          ? await api.PATCH('/api/v1/pages/{slug}/events/{event_id}', { params: { path: { slug, event_id: id } }, body })
+          : await api.POST('/api/v1/pages/{slug}/events', { ...at(slug), body }),
+      ),
+    onSuccess: (event) => {
+      qc.setQueryData([...pageKey(slug), 'event', event.id], event);
+      qc.invalidateQueries({ queryKey: [...pageKey(slug), 'events'] });
+    },
+  });
+}
+
+export function useDeleteEvent(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(await api.DELETE('/api/v1/pages/{slug}/events/{event_id}', { params: { path: { slug, event_id: id } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...pageKey(slug), 'events'] }),
+  });
+}
+
+// --- Team (roles) -----------------------------------------------------------------------------
+
+export function useRoles(slug: string, enabled = true) {
+  return useQuery({
+    queryKey: [...pageKey(slug), 'roles'],
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/api/v1/pages/{slug}/roles', at(slug))),
+  });
+}
+
+export function useGrantRole(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas['RoleGrantSchema']) =>
+      unwrap(await api.POST('/api/v1/pages/{slug}/roles', { ...at(slug), body })),
+    onSettled: () => refreshPage(qc, slug),
+  });
+}
+
+export function useRevokeRole(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (assignmentId: string) =>
+      unwrap(
+        await api.DELETE('/api/v1/pages/{slug}/roles/{assignment_id}', {
+          params: { path: { slug, assignment_id: assignmentId } },
+        }),
+      ),
+    onSettled: () => refreshPage(qc, slug),
+  });
+}
+
+export function useTransferOwnership(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) =>
+      unwrap(await api.POST('/api/v1/pages/{slug}/ownership-transfer', { ...at(slug), body: { user_id: userId } })),
+    onSettled: () => refreshPage(qc, slug),
+  });
+}
+
+// --- Verification -----------------------------------------------------------------------------
+
+export function useVerification(slug: string, enabled = true) {
+  return useQuery({
+    queryKey: [...pageKey(slug), 'verification'],
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/api/v1/pages/{slug}/verification', at(slug))),
+  });
+}
+
+export function useSubmitVerification(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas['VerificationSubmitSchema']) =>
+      unwrap(await api.POST('/api/v1/pages/{slug}/verification', { ...at(slug), body })),
+    onSuccess: (v) => {
+      qc.setQueryData([...pageKey(slug), 'verification'], v);
+      qc.invalidateQueries({ queryKey: [...pageKey(slug), 'detail'] });
+    },
+  });
+}
+
+// --- Organization settings and moving between branches ----------------------------------------
+
+export function useOrgSettings(slug: string, enabled = true) {
+  return useQuery({
+    queryKey: [...pageKey(slug), 'org-settings'],
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/api/v1/pages/{slug}/organization/settings', at(slug))),
+  });
+}
+
+export function useSetOrgSettings(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: Schemas['OrgSettingsSchema']) =>
+      unwrap(await api.PATCH('/api/v1/pages/{slug}/organization/settings', { ...at(slug), body })),
+    onSuccess: (row) => qc.setQueryData([...pageKey(slug), 'org-settings'], row),
+  });
+}
+
+/** Requests to move into this Page from elsewhere in the organization (for its member managers). */
+export function useIncomingTransfers(slug: string, enabled = true) {
+  return useQuery({
+    queryKey: [...pageKey(slug), 'transfers'],
+    enabled,
+    queryFn: async () => unwrap(await api.GET('/api/v1/pages/{slug}/transfers', at(slug))),
+  });
+}
+
+export function useDecideTransfer(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, approve }: { id: string; approve: boolean }) =>
+      unwrap(
+        await api.POST('/api/v1/pages/{slug}/transfers/{transfer_id}/decide', {
+          params: { path: { slug, transfer_id: id } },
+          body: { approve },
+        }),
+      ),
+    onSettled: () => refreshPage(qc, slug),
+  });
+}
+
+/** Ask to make this Page your home in its organization, or withdraw that request. */
+export function useMoveHere(slug: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (cancelId?: string) =>
+      unwrap(
+        cancelId
+          ? await api.POST('/api/v1/pages/{slug}/transfers/{transfer_id}/cancel', {
+              params: { path: { slug, transfer_id: cancelId } },
+            })
+          : await api.POST('/api/v1/pages/{slug}/transfers', { ...at(slug), body: { note: '' } }),
+      ),
+    onSettled: () => refreshPage(qc, slug),
   });
 }
 

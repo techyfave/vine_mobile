@@ -76,6 +76,10 @@ export default function AppLayout() {
         <Stack.Screen name="page/[slug]/branches" options={{ title: 'Branches' }} />
         <Stack.Screen name="page/[slug]/members" options={{ title: 'Members' }} />
         <Stack.Screen name="page/[slug]/edit" options={{ title: 'Edit Page', presentation: 'modal' }} />
+        <Stack.Screen name="page/[slug]/event/[id]" options={{ title: 'Event' }} />
+        <Stack.Screen name="page/[slug]/event-form" options={{ title: 'Event', presentation: 'modal' }} />
+        <Stack.Screen name="page/[slug]/team" options={{ title: 'Team' }} />
+        <Stack.Screen name="page/[slug]/verify" options={{ title: 'Verification', presentation: 'modal' }} />
       </Stack>
     </OnboardingContext.Provider>
   );

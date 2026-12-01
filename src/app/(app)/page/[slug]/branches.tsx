@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import {
@@ -10,10 +10,12 @@ import {
   useBranchLinks,
   useInviteBranch,
   useOrganization,
+  useOrgSettings,
   usePage,
   usePageMe,
   usePageSearch,
   useRequestToJoinHq,
+  useSetOrgSettings,
 } from '@/features/pages/api';
 import { Chip, PageRow } from '@/features/pages/components';
 import { useKeyboardHeight } from '@/lib/keyboard';
@@ -98,6 +100,8 @@ export default function Branches() {
         </Card>
       )}
 
+      {isHq && can(me.data, 'org.settings.manage') ? <OrgSettingsCard slug={slug} /> : null}
+
       {incoming.length ? (
         <Card style={{ gap: space.sm }}>
           <AppText variant="heading">Waiting for you</AppText>
@@ -144,6 +148,33 @@ export default function Branches() {
       {canInvite ? <FindPage mode="invite" slug={slug} pageType={p.page_type} /> : null}
       {canAskToJoin ? <FindPage mode="join" slug={slug} pageType={p.page_type} /> : null}
     </ScrollView>
+  );
+}
+
+/** Organization-wide settings, changed by HQ leadership. */
+function OrgSettingsCard({ slug }: { slug: string }) {
+  const settings = useOrgSettings(slug);
+  const save = useSetOrgSettings(slug);
+  const on = Boolean(settings.data?.hq_can_view_branch_members);
+  return (
+    <Card style={styles.switchRow}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="bodyBold">HQ can see branch members</AppText>
+        <AppText variant="caption" color={colors.textMuted}>
+          {on
+            ? "HQ leaders can see who belongs to each branch."
+            : "Each branch's member list stays with that branch."}
+        </AppText>
+      </View>
+      <Switch
+        value={on}
+        disabled={!settings.data || save.isPending}
+        onValueChange={(next) =>
+          save.mutate({ hq_can_view_branch_members: next }, { onError: (err) => Alert.alert("Couldn't update", errorMessage(err)) })
+        }
+        trackColor={{ true: colors.ink }}
+      />
+    </Card>
   );
 }
 
@@ -198,4 +229,5 @@ function FindPage({ mode, slug, pageType }: { mode: 'invite' | 'join'; slug: str
 
 const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: space.sm },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

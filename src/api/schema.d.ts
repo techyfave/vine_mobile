@@ -1214,7 +1214,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Page Events */
+        /**
+         * Page Events
+         * @description Upcoming events (including ones happening now), soonest first; or past events, most recent first.
+         */
         get: operations["apps_pages_api_page_events"];
         put?: never;
         /** Page Event Create */
@@ -1236,10 +1239,12 @@ export interface paths {
         get: operations["apps_pages_api_page_event_detail"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Page Event Delete */
+        delete: operations["apps_pages_api_page_event_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Page Event Update */
+        patch: operations["apps_pages_api_page_event_update"];
         trace?: never;
     };
     "/api/v1/pages/{slug}/announcements": {
@@ -1491,7 +1496,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Page Organization Settings Get */
+        get: operations["apps_pages_api_page_organization_settings_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3194,6 +3200,25 @@ export interface components {
             /** Results */
             results: components["schemas"]["MemberOut"][];
         };
+        /** EventOut */
+        EventOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Start Datetime */
+            start_datetime: string;
+            /** End Datetime */
+            end_datetime: string;
+            /** Location */
+            location: string;
+            /** Is Online */
+            is_online: boolean;
+            /** Stream Link */
+            stream_link: string;
+        };
         /** EventCreateSchema */
         EventCreateSchema: {
             /** Title */
@@ -3223,6 +3248,23 @@ export interface components {
              * @default false
              */
             is_online: boolean;
+            /** Stream Link */
+            stream_link?: string | null;
+        };
+        /** EventPatchSchema */
+        EventPatchSchema: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Start Datetime */
+            start_datetime?: string | null;
+            /** End Datetime */
+            end_datetime?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Is Online */
+            is_online?: boolean | null;
             /** Stream Link */
             stream_link?: string | null;
         };
@@ -3326,6 +3368,21 @@ export interface components {
             permissions: string[];
             /** Capabilities */
             capabilities: string[];
+            /**
+             * Grantable Roles
+             * @default []
+             */
+            grantable_roles: components["schemas"]["RoleOptionOut"][];
+            org_home?: components["schemas"]["PageCardOut"] | null;
+            /** Pending Transfer Id */
+            pending_transfer_id?: string | null;
+        };
+        /** RoleOptionOut */
+        RoleOptionOut: {
+            /** Slug */
+            slug: string;
+            /** Label */
+            label: string;
         };
         /** RoleAssignmentOut */
         RoleAssignmentOut: {
@@ -3335,8 +3392,20 @@ export interface components {
             user_id: string;
             /** Username */
             username: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Profile Picture */
+            profile_picture?: string | null;
             /** Role */
             role: string;
+            /**
+             * Role Label
+             * @default
+             */
+            role_label: string;
             /** Granted At */
             granted_at: string;
         };
@@ -3411,10 +3480,34 @@ export interface components {
             /** Accept */
             accept: boolean;
         };
+        /** OrgSettingsOut */
+        OrgSettingsOut: {
+            /** Hq Can View Branch Members */
+            hq_can_view_branch_members: boolean;
+        };
         /** OrgSettingsSchema */
         OrgSettingsSchema: {
             /** Hq Can View Branch Members */
             hq_can_view_branch_members: boolean;
+        };
+        /** VerificationOut */
+        VerificationOut: {
+            /** Status */
+            status: string;
+            request?: components["schemas"]["VerificationRequestOut"] | null;
+        };
+        /** VerificationRequestOut */
+        VerificationRequestOut: {
+            /** Id */
+            id: string;
+            /** Status */
+            status: string;
+            /** Legal Name */
+            legal_name: string;
+            /** Submitted At */
+            submitted_at: string;
+            /** Reviewer Notes */
+            reviewer_notes: string;
         };
         /** VerificationSubmitSchema */
         VerificationSubmitSchema: {
@@ -3447,6 +3540,23 @@ export interface components {
              * @default
              */
             notes: string;
+        };
+        /** TransferOut */
+        TransferOut: {
+            /** Id */
+            id: string;
+            /** User Id */
+            user_id: string;
+            /** Username */
+            username: string;
+            from_page: components["schemas"]["PageCardOut"];
+            to_page: components["schemas"]["PageCardOut"];
+            /** Note */
+            note: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at: string;
         };
         /** TransferRequestSchema */
         TransferRequestSchema: {
@@ -5749,7 +5859,9 @@ export interface operations {
     };
     apps_pages_api_page_events: {
         parameters: {
-            query?: never;
+            query?: {
+                when?: "upcoming" | "past";
+            };
             header?: never;
             path: {
                 slug: string;
@@ -5763,7 +5875,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["EventOut"][];
+                };
             };
         };
     };
@@ -5787,7 +5901,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
             };
         };
     };
@@ -5808,7 +5924,57 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
+            };
+        };
+    };
+    apps_pages_api_page_event_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
                 content?: never;
+            };
+        };
+    };
+    apps_pages_api_page_event_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventPatchSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventOut"];
+                };
             };
         };
     };
@@ -6194,6 +6360,28 @@ export interface operations {
             };
         };
     };
+    apps_pages_api_page_organization_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgSettingsOut"];
+                };
+            };
+        };
+    };
     apps_pages_api_page_organization_settings: {
         parameters: {
             query?: never;
@@ -6214,7 +6402,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrgSettingsOut"];
+                };
             };
         };
     };
@@ -6234,7 +6424,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
             };
         };
     };
@@ -6258,7 +6450,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
             };
         };
     };
@@ -6278,7 +6472,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TransferOut"][];
+                };
             };
         };
     };
@@ -6302,7 +6498,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TransferOut"];
+                };
             };
         };
     };
@@ -6327,7 +6525,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TransferOut"];
+                };
             };
         };
     };
@@ -6348,7 +6548,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TransferOut"];
+                };
             };
         };
     };

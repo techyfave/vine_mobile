@@ -7,9 +7,10 @@ import { remoteImage } from '@/lib/media';
 import { routes } from '@/lib/routes';
 import { timeAgo } from '@/lib/time';
 import { AppText, PressableScale } from '@/ui/components';
+import { formatTime } from '@/ui/DateTimeField';
 import { colors, radius, space, stroke } from '@/ui/theme';
 
-import type { Announcement, PageCard } from './api';
+import type { Announcement, PageCard, PageEvent } from './api';
 
 /** A Page's logo: rounded square (people are circles, organizations are squares), initials when empty. */
 export function PageLogo({ uri, name, size = 44 }: { uri?: string | null; name: string; size?: number }) {
@@ -180,7 +181,65 @@ export function AnnouncementCard({ item, onPage }: { item: Announcement; onPage:
   );
 }
 
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "Sun 9:00 AM – 11:00 AM", or with both dates when it runs over several days. */
+export function eventWhen(e: Pick<PageEvent, 'start_datetime' | 'end_datetime'>): string {
+  const start = new Date(e.start_datetime);
+  const end = new Date(e.end_datetime);
+  const oneDay = start.toDateString() === end.toDateString();
+  const day = (d: Date) => `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+  return oneDay
+    ? `${day(start)} · ${formatTime(start)} – ${formatTime(end)}`
+    : `${day(start)}, ${formatTime(start)} – ${day(end)}, ${formatTime(end)}`;
+}
+
+export function isHappeningNow(e: Pick<PageEvent, 'start_datetime' | 'end_datetime'>): boolean {
+  const now = Date.now();
+  return new Date(e.start_datetime).getTime() <= now && now < new Date(e.end_datetime).getTime();
+}
+
+/** An event: a date tile, title, when, and where (or "Online"). */
+export function EventCard({ event, onPress }: { event: PageEvent; onPress: () => void }) {
+  const start = new Date(event.start_datetime);
+  const live = isHappeningNow(event);
+  const where = [event.is_online ? 'Online' : '', event.location].filter(Boolean).join(' · ');
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={`${event.title}, ${eventWhen(event)}`} onPress={onPress} style={styles.event}>
+      <View style={[styles.dateTile, live && { backgroundColor: colors.accent }]}>
+        <AppText variant="caption" color={live ? colors.ink : colors.accent}>
+          {MONTH_SHORT[start.getMonth()]?.toUpperCase()}
+        </AppText>
+        <AppText variant="title" color={live ? colors.ink : colors.white} style={{ lineHeight: 28 }}>
+          {start.getDate()}
+        </AppText>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        {live ? (
+          <AppText variant="caption" color={colors.ink}>
+            ● Happening now
+          </AppText>
+        ) : null}
+        <AppText variant="heading" numberOfLines={2}>
+          {event.title}
+        </AppText>
+        <AppText variant="caption" color={colors.textMuted}>
+          {eventWhen(event)}
+        </AppText>
+        {where ? (
+          <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+            {where}
+          </AppText>
+        ) : null}
+      </View>
+    </PressableScale>
+  );
+}
+
 const styles = StyleSheet.create({
+  event: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: radius.xl, padding: space.md, borderWidth: stroke, borderColor: colors.outline },
+  dateTile: { width: 58, height: 64, borderRadius: radius.md, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   logo: { backgroundColor: colors.secondary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   verified: { backgroundColor: colors.link, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: radius.lg, padding: space.md, borderWidth: stroke, borderColor: colors.outline },
