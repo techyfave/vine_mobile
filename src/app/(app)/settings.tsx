@@ -58,6 +58,9 @@ export default function Settings() {
         ))}
       </Card>
 
+      <ChangeEmail />
+      <ChangePassword />
+
       <Card style={{ gap: space.md }}>
         <AppText variant="heading">Delete account</AppText>
         <AppText color={colors.textMuted}>
@@ -83,6 +86,158 @@ export default function Settings() {
       </Card>
       <AboutApp />
     </ScrollView>
+  );
+}
+
+/** Two steps: send a code to the new address, then confirm it there. */
+function ChangeEmail() {
+  const { user, reloadUser } = useAuth();
+  const [step, setStep] = useState<'idle' | 'code'>('idle');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [done, setDone] = useState<string>();
+
+  const call = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await fn();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card style={{ gap: space.md }}>
+      <AppText variant="heading">Change email</AppText>
+      <AppText variant="caption" color={colors.textMuted}>
+        Currently signed in as {user?.email}
+      </AppText>
+      {done ? (
+        <AppText color={colors.textMuted}>{done}</AppText>
+      ) : step === 'idle' ? (
+        <>
+          <Input
+            placeholder="New email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <Input placeholder="Your password (skip if you signed up with Apple/Google)" value={password} onChangeText={setPassword} secureTextEntry />
+          <ErrorText>{error}</ErrorText>
+          <Button
+            title="Send code to new email"
+            variant="outline"
+            size="sm"
+            loading={busy}
+            disabled={!email.trim()}
+            onPress={() =>
+              call(async () => {
+                unwrap(
+                  await api.POST('/api/v1/auth/email/change/request/', {
+                    body: { new_email: email.trim(), password },
+                  }),
+                );
+                setStep('code');
+              })
+            }
+          />
+        </>
+      ) : (
+        <>
+          <AppText variant="caption" color={colors.textMuted}>
+            Enter the 6-digit code sent to {email.trim()}.
+          </AppText>
+          <Input
+            placeholder="123456"
+            value={code}
+            onChangeText={setCode}
+            keyboardType="number-pad"
+            maxLength={6}
+          />
+          <ErrorText>{error}</ErrorText>
+          <Button
+            title="Confirm new email"
+            size="sm"
+            loading={busy}
+            disabled={code.length !== 6}
+            onPress={() =>
+              call(async () => {
+                unwrap(await api.POST('/api/v1/auth/email/change/confirm/', { body: { code } }));
+                await reloadUser();
+                setDone(`Email changed to ${email.trim()}.`);
+              })
+            }
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** New password; this device stays signed in and every other one is signed out. */
+function ChangePassword() {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [done, setDone] = useState(false);
+
+  const mismatch = confirm.length > 0 && next !== confirm;
+
+  const change = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      unwrap(
+        await api.POST('/api/v1/auth/password/change/', {
+          body: { current_password: current, new_password: next },
+        }),
+      );
+      setDone(true);
+      setCurrent('');
+      setNext('');
+      setConfirm('');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card style={{ gap: space.md }}>
+      <AppText variant="heading">Change password</AppText>
+      {done ? (
+        <AppText color={colors.textMuted}>Password changed — your other devices were signed out.</AppText>
+      ) : (
+        <>
+          <Input placeholder="Current password" value={current} onChangeText={setCurrent} secureTextEntry />
+          <Input placeholder="New password (10+ characters)" value={next} onChangeText={setNext} secureTextEntry />
+          <Input placeholder="Repeat new password" value={confirm} onChangeText={setConfirm} secureTextEntry />
+          {mismatch ? <ErrorText>Passwords don&apos;t match</ErrorText> : null}
+          <AppText variant="caption" color={colors.textMuted}>
+            Signed up with Apple or Google? Use &quot;Forgot password&quot; on the sign-in screen to set one first.
+          </AppText>
+          <ErrorText>{error}</ErrorText>
+          <Button
+            title="Change password"
+            variant="outline"
+            size="sm"
+            loading={busy}
+            disabled={!current || next.length < 10 || !confirm || mismatch}
+            onPress={change}
+          />
+        </>
+      )}
+    </Card>
   );
 }
 
