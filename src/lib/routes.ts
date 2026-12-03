@@ -27,4 +27,5 @@ export const routes = {
   pageVerify: (slug: string) => `/page/${encodeURIComponent(slug)}/verify` as Href,
   pages: '/pages' as Href,
   newPage: '/pages/new' as Href,
+  live: (id: string) => `/live/${encodeURIComponent(id)}` as Href,
 };
