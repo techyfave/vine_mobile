@@ -20,3 +20,20 @@ export const API_URL: string =
   devServerApiUrl() ||
   (Constants.expoConfig?.extra?.apiUrl as string | undefined) ||
   'http://localhost:8000';
+
+/**
+ * Realtime (WebSocket) base URL, same precedence as API_URL. The realtime process is a separate
+ * ASGI service (Dockerfile `realtime` command), so it has its own host — derive it, never assume
+ * the API origin can answer WebSockets.
+ */
+function devServerRealtimeUrl(): string | undefined {
+  if (!__DEV__) return undefined;
+  const host = Constants.expoConfig?.hostUri?.split(':')[0];
+  return host ? `ws://${host}:8001` : undefined;
+}
+
+export const REALTIME_URL: string =
+  process.env.EXPO_PUBLIC_REALTIME_URL ||
+  devServerRealtimeUrl() ||
+  (Constants.expoConfig?.extra?.realtimeUrl as string | undefined) ||
+  'ws://localhost:8001';

@@ -21,6 +21,7 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://vine-api-staging.onrender.com",
+        "EXPO_PUBLIC_REALTIME_URL": "wss://vine-api-staging-realtime.onrender.com",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       },
       "channel": "preview"
