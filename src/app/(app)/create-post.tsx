@@ -65,6 +65,7 @@ export default function CreatePost() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the native picker on mount is an external sync, not derived state
     if (photo) pick();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photo]);

@@ -84,7 +84,7 @@ export default function HomeFeed() {
               <Card style={styles.liftIntro}>
                 <AppText variant="heading">Stand with someone today</AppText>
                 <AppText color={colors.textMuted}>
-                  People here asked for prayer or support. Tap 🙏 to pray for them or 🤝 to let them know you're with them.
+                  People here asked for prayer or support. Tap 🙏 to pray for them or 🤝 to let them know you&rsquo;re with them.
                 </AppText>
                 <Button title="Ask for a Lift" variant="outline" size="sm" onPress={() => router.push({ pathname: '/create-post', params: { lift: '1' } })} />
               </Card>
