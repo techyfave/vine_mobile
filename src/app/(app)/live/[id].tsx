@@ -9,6 +9,7 @@ import { LiveInteraction } from '@/features/live/chat';
 import { serviceWhen } from '@/features/live/components';
 import { useLiveRealtime, useLiveSocket } from '@/features/live/socket';
 import { NotesCard, PrayerCard, ResponsesCard, VisitorCard } from '@/features/live/widgets';
+import { GIVING_ENABLED } from '@/config';
 import { trackEvent } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import { AppText, Button, Card } from '@/ui/components';
@@ -129,6 +130,10 @@ export default function LiveScreen() {
           }}
           onReact={(kind) => rt.sendReaction(kind, socket.send, socket.status === 'open')}
         />
+      ) : null}
+
+      {GIVING_ENABLED && r.widgets.includes('give') && r.can_give && r.status !== 'ended' ? (
+        <Button title={`Give to ${r.page.name}`} variant="outline" onPress={() => router.push(routes.give(r.page.slug, r.id))} />
       ) : null}
 
       {r.widgets.includes('prayer') && r.status !== 'ended' ? <PrayerCard room={r} /> : null}
