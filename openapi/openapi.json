@@ -4859,6 +4859,43 @@
         ]
       }
     },
+    "/api/v1/events/": {
+      "post": {
+        "operationId": "apps_events_api_track_events",
+        "summary": "Track Events",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductEventAcceptedSchema"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Events"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductEventBatchSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/live/": {
       "post": {
         "operationId": "apps_streaming_api_live_create",
@@ -9891,6 +9928,73 @@
           }
         },
         "title": "MarkReadSchema",
+        "type": "object"
+      },
+      "ProductEventAcceptedSchema": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted"
+        ],
+        "title": "ProductEventAcceptedSchema",
+        "type": "object"
+      },
+      "ProductEventBatchSchema": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ProductEventInSchema"
+            },
+            "maxItems": 50,
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "ProductEventBatchSchema",
+        "type": "object"
+      },
+      "ProductEventInSchema": {
+        "properties": {
+          "name": {
+            "enum": [
+              "registration_completed",
+              "app_opened",
+              "user_followed",
+              "page_followed",
+              "post_created",
+              "comment_created",
+              "live_opened",
+              "replay_opened",
+              "report_submitted"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "ts": {
+            "description": "When it happened on the device",
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Small allowlisted bag, e.g. {\"via\": \"push\"}",
+            "title": "Properties"
+          }
+        },
+        "required": [
+          "name",
+          "ts"
+        ],
+        "title": "ProductEventInSchema",
         "type": "object"
       },
       "LiveCreateSchema": {

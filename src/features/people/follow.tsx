@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, type StyleProp, type ViewStyle } from 'react-native';
 
 import { api } from '@/api/client';
+import { trackEvent } from '@/lib/events';
 import { errorMessage, unwrap } from '@/api/errors';
 import { ActionSheet } from '@/ui/ActionSheet';
 import { Button } from '@/ui/components';
@@ -13,7 +14,10 @@ export function useFollow() {
   return useMutation({
     mutationFn: async ({ username, follow }: { username: string; follow: boolean }) => {
       const path = { params: { path: { username } } };
-      if (follow) unwrap(await api.POST('/api/v1/users/{username}/follow/', path));
+      if (follow) {
+        unwrap(await api.POST('/api/v1/users/{username}/follow/', path));
+        trackEvent('user_followed');
+      }
       else unwrap(await api.DELETE('/api/v1/users/{username}/follow/', path));
     },
     onSettled: () => {

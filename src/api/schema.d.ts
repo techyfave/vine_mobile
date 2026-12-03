@@ -1634,6 +1634,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Track Events */
+        post: operations["apps_events_api_track_events"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live/": {
         parameters: {
             query?: never;
@@ -3657,6 +3674,37 @@ export interface components {
              * @description Omit to mark everything read
              */
             ids?: string[] | null;
+        };
+        /** ProductEventAcceptedSchema */
+        ProductEventAcceptedSchema: {
+            /** Accepted */
+            accepted: number;
+        };
+        /** ProductEventBatchSchema */
+        ProductEventBatchSchema: {
+            /** Events */
+            events: components["schemas"]["ProductEventInSchema"][];
+        };
+        /** ProductEventInSchema */
+        ProductEventInSchema: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "registration_completed" | "app_opened" | "user_followed" | "page_followed" | "post_created" | "comment_created" | "live_opened" | "replay_opened" | "report_submitted";
+            /**
+             * Ts
+             * Format: date-time
+             * @description When it happened on the device
+             */
+            ts: string;
+            /**
+             * Properties
+             * @description Small allowlisted bag, e.g. {"via": "push"}
+             */
+            properties?: {
+                [key: string]: unknown;
+            };
         };
         /** LiveCreateSchema */
         LiveCreateSchema: {
@@ -6639,6 +6687,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnreadCountSchema"];
+                };
+            };
+        };
+    };
+    apps_events_api_track_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductEventBatchSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductEventAcceptedSchema"];
                 };
             };
         };

@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 
 import { useAuth } from '@/auth/AuthProvider';
 import { hasSeen, markSeen } from '@/lib/onboarding';
+import { trackEvent } from '@/lib/events';
 import { listenForPushTaps, registerForPush } from '@/lib/push';
 import { duration } from '@/ui/motion';
 import { colors, fonts } from '@/ui/theme';
@@ -20,6 +21,7 @@ export default function AppLayout() {
   }, [user]);
 
   useEffect(() => {
+    trackEvent('app_opened');
     registerForPush().catch(() => {
       // Push is optional; never block the app on it.
     });

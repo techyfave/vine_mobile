@@ -3,6 +3,7 @@ import { memo, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { PageLogo, VerifiedMark } from '@/features/pages/components';
+import { trackEvent } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import { errorMessage } from '@/api/errors';
 import { useAuth } from '@/auth/AuthProvider';
@@ -208,7 +209,10 @@ const PostCardBody = memo(function PostCardBody({
     label: r.label,
     onPress: () =>
       reportPost(post, r.value)
-        .then((msg) => Alert.alert('Report sent', msg))
+        .then((msg) => {
+          trackEvent('report_submitted', { reason: r.value });
+          Alert.alert('Report sent', msg);
+        })
         .catch(fail),
   }));
 
