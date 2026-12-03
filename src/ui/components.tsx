@@ -189,10 +189,12 @@ export function PressableScale({
     <AnimatedPressable
       {...props}
       onPressIn={(e) => {
+        // eslint-disable-next-line react-hooks/immutability -- Reanimated shared values are mutated by design
         scale.value = withSpring(scaleTo, spring);
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
+        // eslint-disable-next-line react-hooks/immutability -- Reanimated shared values are mutated by design
         scale.value = withSpring(1, spring);
         onPressOut?.(e);
       }}

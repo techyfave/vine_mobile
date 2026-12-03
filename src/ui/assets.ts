@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 // Static asset registry. SVGs render through expo-image.
 export const images = {
   logoMark: require('../../assets/images/logo-mark.png'),

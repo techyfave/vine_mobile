@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { api } from '@/api/client';
@@ -21,13 +21,13 @@ export default function EditPost() {
   });
   const [content, setContent] = useState('');
   const [visibility, setVisibility] = useState<Audience>('public');
+  const [initialized, setInitialized] = useState(false);
 
-  useEffect(() => {
-    if (post.data) {
-      setContent(post.data.content);
-      setVisibility(post.data.visibility === 'followers' ? 'followers' : 'public');
-    }
-  }, [post.data]);
+  if (post.data && !initialized) {
+    setInitialized(true);
+    setContent(post.data.content);
+    setVisibility(post.data.visibility === 'followers' ? 'followers' : 'public');
+  }
 
   if (post.isLoading) return <ActivityIndicator color={colors.primary} style={{ marginTop: space.xxl }} />;
 

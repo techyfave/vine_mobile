@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, type StyleProp, type ViewStyle } from 'react-native';
 
 import { api } from '@/api/client';
@@ -44,7 +44,11 @@ export function FollowButton({
   const follow = useFollow();
   const [on, setOn] = useState(following);
   const [confirm, setConfirm] = useState(false);
-  useEffect(() => setOn(following), [following]);
+  const [prevFollowing, setPrevFollowing] = useState(following);
+  if (prevFollowing !== following) {
+    setPrevFollowing(following);
+    setOn(following);
+  }
 
   const set = (next: boolean) => {
     setOn(next);
