@@ -5,7 +5,9 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-na
 
 import { errorMessage } from '@/api/errors';
 import { fetchIngest, useEndLive, useLiveRoom } from '@/features/live/api';
+import { LiveInteraction } from '@/features/live/chat';
 import { serviceWhen } from '@/features/live/components';
+import { useLiveRealtime, useLiveSocket } from '@/features/live/socket';
 import { trackEvent } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import { AppText, Button, Card } from '@/ui/components';
@@ -19,6 +21,13 @@ export default function LiveScreen() {
   const [ingest, setIngest] = useState<{ rtmps_url: string; stream_key: string } | null>(null);
   const [ingestBusy, setIngestBusy] = useState(false);
   const r = room.data;
+
+  // Chat and reactions only exist while the service is on the air.
+  const interactive = Boolean(
+    r?.status === 'live' && (r.widgets.includes('chat') || r.widgets.includes('reactions')),
+  );
+  const rt = useLiveRealtime(id, interactive && Boolean(r?.widgets.includes('chat')));
+  const socket = useLiveSocket(id, interactive, rt.handleEvent);
 
   // Count the open once per room, at the status the viewer first landed on.
   const tracked = useRef(false);
@@ -79,7 +88,7 @@ export default function LiveScreen() {
       <View style={{ gap: space.xs }}>
         {r.status === 'live' ? (
           <AppText variant="caption" color={colors.lift}>
-            ● Live now{r.peak_viewers ? ` · ${r.peak_viewers} watching` : ''}
+            ● Live now{rt.stats?.viewers || r.peak_viewers ? ` · ${rt.stats?.viewers ?? r.peak_viewers} watching` : ''}
           </AppText>
         ) : null}
         <AppText variant="title">{r.title}</AppText>
@@ -102,6 +111,24 @@ export default function LiveScreen() {
       >
         {r.page.name} →
       </AppText>
+
+      {interactive ? (
+        <LiveInteraction
+          showChat={r.widgets.includes('chat')}
+          showReactions={r.widgets.includes('reactions')}
+          reactionKinds={r.reaction_kinds}
+          messages={rt.messages}
+          stats={rt.stats}
+          status={socket.status}
+          sendError={rt.sendError}
+          onSendChat={(body) => {
+            rt.sendChat(body, socket.send, socket.status === 'open').catch((err) =>
+              Alert.alert("Couldn't send", errorMessage(err)),
+            );
+          }}
+          onReact={(kind) => rt.sendReaction(kind, socket.send, socket.status === 'open')}
+        />
+      ) : null}
 
       {r.can_manage ? <ManageCard room={r} ingest={ingest} ingestBusy={ingestBusy} onIngest={showIngest} onEnd={confirmEnd} ending={endLive.isPending} /> : null}
     </ScrollView>
