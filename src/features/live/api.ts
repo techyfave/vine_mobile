@@ -1,7 +1,7 @@
-/** Live services: the Watch tab feed and one room's state. */
-import { useQuery } from '@tanstack/react-query';
+/** Live services: the Watch tab feed, a Page's services, and one room's state. */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api } from '@/api/client';
+import { api, type Schemas } from '@/api/client';
 import { unwrap } from '@/api/errors';
 
 /**
@@ -51,4 +51,56 @@ export function useLiveRoom(id: string | undefined) {
     queryFn: async () =>
       unwrap(await api.GET('/api/v1/live/{room_id}', { params: { path: { room_id: id! } } })) as unknown as LiveRoom,
   });
+}
+
+/** A Page's services, including its HQ's — for the Page's Live tab. */
+export function usePageLive(slug: string, when: Exclude<LiveWhen, 'all'>, enabled = true) {
+  return useQuery({
+    queryKey: ['live', 'page', slug, when],
+    enabled,
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/live/', { params: { query: { page_slug: slug, when } } }),
+      ) as unknown as LiveRoom[],
+  });
+}
+
+export type LiveWidget = NonNullable<Schemas['LiveCreateSchema']['widgets']>[number];
+export type LiveFields = Omit<Schemas['LiveCreateSchema'], 'page_slug' | 'event_id'>;
+
+/** Schedule a service (no id) or update an existing one. */
+export function useSaveLive(slug: string, id?: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: LiveFields) =>
+      unwrap(
+        id
+          ? await api.PATCH('/api/v1/live/{room_id}', { params: { path: { room_id: id } }, body })
+          : await api.POST('/api/v1/live/', { body: { ...body, page_slug: slug } }),
+      ) as unknown as LiveRoom,
+    onSuccess: (room) => {
+      qc.setQueryData(['live', 'room', room.id], room);
+      qc.invalidateQueries({ queryKey: ['live'] });
+    },
+  });
+}
+
+export function useEndLive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(await api.POST('/api/v1/live/{room_id}/end', { params: { path: { room_id: id } } })) as unknown as LiveRoom,
+    onSuccess: (room) => {
+      qc.setQueryData(['live', 'room', room.id], room);
+      qc.invalidateQueries({ queryKey: ['live'] });
+    },
+  });
+}
+
+/** RTMPS URL and stream key for the encoder. Fetched on demand — every view is audited server-side. */
+export async function fetchIngest(id: string): Promise<{ rtmps_url: string; stream_key: string }> {
+  return unwrap(await api.GET('/api/v1/live/{room_id}/ingest', { params: { path: { room_id: id } } })) as unknown as {
+    rtmps_url: string;
+    stream_key: string;
+  };
 }

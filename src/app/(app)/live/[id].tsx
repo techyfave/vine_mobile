@@ -1,18 +1,22 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useMemo } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 
-import { useLiveRoom } from '@/features/live/api';
+import { errorMessage } from '@/api/errors';
+import { fetchIngest, useEndLive, useLiveRoom } from '@/features/live/api';
 import { serviceWhen } from '@/features/live/components';
 import { routes } from '@/lib/routes';
-import { AppText, Card } from '@/ui/components';
+import { AppText, Button, Card } from '@/ui/components';
 import { colors, fonts, radius, space } from '@/ui/theme';
 
 /** One service: the live stream while it's on, the replay afterwards, details otherwise. */
 export default function LiveScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const room = useLiveRoom(id);
+  const endLive = useEndLive();
+  const [ingest, setIngest] = useState<{ rtmps_url: string; stream_key: string } | null>(null);
+  const [ingestBusy, setIngestBusy] = useState(false);
   const r = room.data;
 
   const source = useMemo(() => {
@@ -87,7 +91,82 @@ export default function LiveScreen() {
       >
         {r.page.name} →
       </AppText>
+
+      {r.can_manage ? <ManageCard room={r} ingest={ingest} ingestBusy={ingestBusy} onIngest={showIngest} onEnd={confirmEnd} ending={endLive.isPending} /> : null}
     </ScrollView>
+  );
+
+  async function showIngest() {
+    setIngestBusy(true);
+    try {
+      setIngest(await fetchIngest(id));
+    } catch (err) {
+      Alert.alert('Encoder details unavailable', errorMessage(err));
+    } finally {
+      setIngestBusy(false);
+    }
+  }
+
+  function confirmEnd() {
+    Alert.alert('End the service?', 'The stream stops for everyone watching. The replay will appear here when it’s ready.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'End service',
+        style: 'destructive',
+        onPress: () => id && endLive.mutate(id, { onError: (err) => Alert.alert("Couldn't end the service", errorMessage(err)) }),
+      },
+    ]);
+  }
+}
+
+/** Edit, encoder details and ending — only for people who manage the Page's services. */
+function ManageCard({
+  room,
+  ingest,
+  ingestBusy,
+  ending,
+  onIngest,
+  onEnd,
+}: {
+  room: NonNullable<ReturnType<typeof useLiveRoom>['data']>;
+  ingest: { rtmps_url: string; stream_key: string } | null;
+  ingestBusy: boolean;
+  ending: boolean;
+  onIngest: () => void;
+  onEnd: () => void;
+}) {
+  return (
+    <Card style={{ gap: space.md }}>
+      <AppText variant="heading">Running the service</AppText>
+      {room.status !== 'ended' ? (
+        <>
+          <Button title="Encoder details" variant="outline" size="sm" loading={ingestBusy} onPress={onIngest} />
+          {ingest ? (
+            <View style={{ gap: space.xs }}>
+              <AppText variant="caption" color={colors.textMuted}>
+                Server (RTMPS)
+              </AppText>
+              <AppText selectable>{ingest.rtmps_url}</AppText>
+              <AppText variant="caption" color={colors.textMuted} style={{ marginTop: space.xs }}>
+                Stream key
+              </AppText>
+              <AppText selectable>{ingest.stream_key}</AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                Paste these into the encoder (OBS, StreamYard, the church’s usual tool). The service goes live
+                automatically once video starts flowing.
+              </AppText>
+            </View>
+          ) : null}
+          <Button
+            title="Edit details"
+            variant="outline"
+            size="sm"
+            onPress={() => router.push(routes.pageLiveForm(room.page.slug, room.id))}
+          />
+        </>
+      ) : null}
+      {room.status === 'live' ? <Button title="End the service" variant="danger" size="sm" loading={ending} onPress={onEnd} /> : null}
+    </Card>
   );
 }
 
