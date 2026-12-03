@@ -11,6 +11,17 @@ export function timeAgo(iso: string, now = Date.now()): string {
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: d > 300 ? 'numeric' : undefined });
 }
 
+/** "2027-01-03T10:00:00+01:00": the device's local time with its offset, as the API requires. */
+export function toApi(d: Date): string {
+  const pad = (n: number) => String(Math.abs(n)).padStart(2, '0');
+  const offset = -d.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00` +
+    `${sign}${pad(Math.trunc(offset / 60))}:${pad(offset % 60)}`
+  );
+}
+
 export function displayName(u: { first_name?: string; last_name?: string; username: string }): string {
   const full = `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim();
   return full || u.username;

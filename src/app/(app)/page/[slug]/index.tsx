@@ -8,6 +8,8 @@ import Animated from 'react-native-reanimated';
 import { errorMessage } from '@/api/errors';
 import type { Post } from '@/features/feed/api';
 import { PostCard, PostCardSkeleton } from '@/features/feed/PostCard';
+import { type LiveRoom, usePageLive } from '@/features/live/api';
+import { LiveCard } from '@/features/live/components';
 import {
   type Announcement,
   can,
@@ -38,8 +40,8 @@ import { colors, radius, space } from '@/ui/theme';
 const COVER_HEIGHT = 170;
 const LOGO = 96;
 
-type Tab = 'posts' | 'announcements' | 'events' | 'about' | 'branches';
-type Item = { key: string; post?: Post; announcement?: Announcement; event?: PageEvent };
+type Tab = 'posts' | 'announcements' | 'events' | 'live' | 'about' | 'branches';
+type Item = { key: string; post?: Post; announcement?: Announcement; event?: PageEvent; room?: LiveRoom };
 
 /** A church (or any) Page: cover, logo, follow/join, then its posts, announcements, details and branches. */
 export default function PageScreen() {
@@ -52,6 +54,9 @@ export default function PageScreen() {
   const feed = usePageFeed(slug);
   const announcements = useAnnouncements(slug, tab === 'announcements');
   const events = useEvents(slug, 'upcoming', tab === 'events');
+  const servicesLive = usePageLive(slug, 'live', tab === 'live');
+  const servicesUpcoming = usePageLive(slug, 'upcoming', tab === 'live');
+  const servicesPast = usePageLive(slug, 'past', tab === 'live');
   const move = useMoveHere(slug);
   const follow = useFollowPage(slug);
   const join = useJoinPage(slug);
@@ -71,6 +76,7 @@ export default function PageScreen() {
   const isOwner = Boolean(m?.roles.includes('owner'));
   const hasAlerts = hasFeature('announcements') || hasFeature('live');
   const canManageEvents = can(m, 'events.manage');
+  const canManageLive = hasFeature('live') && can(m, 'live.manage');
   const showTeam = hasFeature('membership') && (can(m, 'page.members.view') || Boolean(m?.grantable_roles.length));
   const homeElsewhere = m?.org_home && m.org_home.slug !== slug ? m.org_home : null;
   const isMember = m?.membership === 'approved';
@@ -91,6 +97,9 @@ export default function PageScreen() {
   const manageActions: SheetAction[] = [
     ...(canAnnounce ? [{ label: 'Post an announcement', onPress: () => router.push(routes.pageAnnounce(slug)) }] : []),
     ...(canManageEvents ? [{ label: 'Add an event', onPress: () => router.push(routes.pageEventForm(slug)) }] : []),
+    ...(canManageLive
+      ? [{ label: 'Schedule a service', hint: 'Stream live on Vine', onPress: () => router.push(routes.pageLiveForm(slug)) }]
+      : []),
     ...(canManageMembers ? [{ label: 'Members & requests', onPress: () => router.push(routes.pageMembers(slug)) }] : []),
     ...(showTeam ? [{ label: 'Team', hint: 'Admins and other roles', onPress: () => router.push(routes.pageTeam(slug)) }] : []),
     ...(canManageBranches ? [{ label: 'Branches', hint: 'Campuses and your organization', onPress: () => router.push(routes.pageBranches(slug)) }] : []),
@@ -121,6 +130,7 @@ export default function PageScreen() {
     { key: 'posts', label: 'Posts' },
     ...(hasFeature('announcements') ? [{ key: 'announcements' as Tab, label: 'Announcements' }] : []),
     ...(hasFeature('events') ? [{ key: 'events' as Tab, label: 'Events' }] : []),
+    ...(hasFeature('live') ? [{ key: 'live' as Tab, label: 'Live' }] : []),
     { key: 'about', label: 'About' },
     ...(showBranches ? [{ key: 'branches' as Tab, label: 'Branches' }] : []),
   ];
@@ -132,7 +142,12 @@ export default function PageScreen() {
         ? (announcements.data ?? []).map((a) => ({ key: a.id, announcement: a }))
         : tab === 'events'
           ? (events.data ?? []).map((e) => ({ key: e.id, event: e }))
-          : [];
+          : tab === 'live'
+            ? [...(servicesLive.data ?? []), ...(servicesUpcoming.data ?? []), ...(servicesPast.data ?? [])].map((r) => ({
+                key: r.id,
+                room: r,
+              }))
+            : [];
 
   const header = (
     <View>
@@ -293,6 +308,9 @@ export default function PageScreen() {
           {tab === 'events' && canManageEvents ? (
             <Button title="Add an event" size="sm" onPress={() => router.push(routes.pageEventForm(slug))} />
           ) : null}
+          {tab === 'live' && canManageLive ? (
+            <Button title="Schedule a service" size="sm" onPress={() => router.push(routes.pageLiveForm(slug))} />
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -319,6 +337,15 @@ export default function PageScreen() {
         <ActivityIndicator color={colors.primary} />
       ) : (
         <EmptyCard title="No upcoming events" body={canManageEvents ? 'Add services, meetups and anything else coming up.' : undefined} />
+      )
+    ) : tab === 'live' ? (
+      servicesLive.isLoading || servicesUpcoming.isLoading || servicesPast.isLoading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : (
+        <EmptyCard
+          title="No services yet"
+          body={canManageLive ? 'Schedule a live service and people can watch it here.' : 'Services and replays will show up here.'}
+        />
       )
     ) : tab === 'about' && p ? (
       <About page={p} />
@@ -369,6 +396,8 @@ export default function PageScreen() {
               <AnnouncementCard item={item.announcement} onPage={slug} />
             ) : item.event ? (
               <EventCard event={item.event} onPress={() => router.push(routes.pageEvent(slug, item.event!.id))} />
+            ) : item.room ? (
+              <LiveCard room={item.room} />
             ) : null}
           </Animated.View>
         )}

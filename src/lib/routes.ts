@@ -28,4 +28,6 @@ export const routes = {
   pages: '/pages' as Href,
   newPage: '/pages/new' as Href,
   live: (id: string) => `/live/${encodeURIComponent(id)}` as Href,
+  pageLiveForm: (slug: string, id?: string) =>
+    `/page/${encodeURIComponent(slug)}/live-form${id ? `?id=${encodeURIComponent(id)}` : ''}` as Href,
 };

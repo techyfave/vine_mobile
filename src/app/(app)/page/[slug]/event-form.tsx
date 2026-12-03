@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-n
 import { errorMessage } from '@/api/errors';
 import { type PageEvent, useEvent, useSaveEvent } from '@/features/pages/api';
 import { useKeyboardHeight } from '@/lib/keyboard';
+import { toApi } from '@/lib/time';
 import { AppText, Button, Card, ErrorText, Input } from '@/ui/components';
 import { DateTimeField } from '@/ui/DateTimeField';
 import { colors, space } from '@/ui/theme';
@@ -17,17 +18,6 @@ function defaultStart(): Date {
   d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7));
   d.setHours(10, 0, 0, 0);
   return d;
-}
-
-/** "2027-01-03T10:00:00+01:00": the device's local time with its offset, as the API requires. */
-function toApi(d: Date): string {
-  const pad = (n: number) => String(Math.abs(n)).padStart(2, '0');
-  const offset = -d.getTimezoneOffset();
-  const sign = offset >= 0 ? '+' : '-';
-  return (
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00` +
-    `${sign}${pad(Math.trunc(offset / 60))}:${pad(offset % 60)}`
-  );
 }
 
 /** Create an event, or edit one (`?id=`). */
