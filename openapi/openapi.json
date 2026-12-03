@@ -4935,6 +4935,44 @@
         ]
       }
     },
+    "/api/v1/live/feed": {
+      "get": {
+        "operationId": "apps_streaming_api_live_feed",
+        "summary": "Live Feed",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "when",
+            "schema": {
+              "default": "all",
+              "enum": [
+                "upcoming",
+                "live",
+                "past",
+                "all"
+              ],
+              "title": "When",
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "description": "Services across the Pages the viewer follows or belongs to — the Watch tab's feed.\n\nA followed branch's HQ services are included, exactly as on the branch's own live list.",
+        "tags": [
+          "Live"
+        ],
+        "security": [
+          {
+            "JWTAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/live/{room_id}": {
       "get": {
         "operationId": "apps_streaming_api_live_detail",

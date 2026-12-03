@@ -1658,6 +1658,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live Feed
+         * @description Services across the Pages the viewer follows or belongs to — the Watch tab's feed.
+         *
+         *     A followed branch's HQ services are included, exactly as on the branch's own live list.
+         */
+        get: operations["apps_streaming_api_live_feed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/live/{room_id}": {
         parameters: {
             query?: never;
@@ -6654,6 +6676,26 @@ export interface operations {
                 "application/json": components["schemas"]["LiveCreateSchema"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apps_streaming_api_live_feed: {
+        parameters: {
+            query?: {
+                when?: "upcoming" | "live" | "past" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
