@@ -37,3 +37,11 @@ export const REALTIME_URL: string =
   devServerRealtimeUrl() ||
   (Constants.expoConfig?.extra?.realtimeUrl as string | undefined) ||
   'ws://localhost:8001';
+
+/**
+ * Giving ships release-gated: the screens exist but stay hidden until the flag flips
+ * (EXPO_PUBLIC_GIVING_ENABLED at build time, or app.json extra for published updates).
+ */
+export const GIVING_ENABLED: boolean =
+  process.env.EXPO_PUBLIC_GIVING_ENABLED === 'true' ||
+  Boolean(Constants.expoConfig?.extra?.givingEnabled);

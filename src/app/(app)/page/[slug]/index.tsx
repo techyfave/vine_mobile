@@ -31,6 +31,8 @@ import {
 import { AnnouncementCard, EventCard, PageLogo, PageRow, pageTypeLabel, Tabs, VerifiedMark } from '@/features/pages/components';
 import { remoteImage } from '@/lib/media';
 import { routes } from '@/lib/routes';
+import { GIVING_ENABLED } from '@/config';
+import { openGivingSetup } from '@/features/giving/api';
 import { ActionSheet, type SheetAction } from '@/ui/ActionSheet';
 import { AppText, Button, Card, PressableScale } from '@/ui/components';
 import { ImageViewer } from '@/ui/ImageViewer';
@@ -104,10 +106,22 @@ export default function PageScreen() {
     ...(showTeam ? [{ label: 'Team', hint: 'Admins and other roles', onPress: () => router.push(routes.pageTeam(slug)) }] : []),
     ...(canManageBranches ? [{ label: 'Branches', hint: 'Campuses and your organization', onPress: () => router.push(routes.pageBranches(slug)) }] : []),
     ...(canEdit ? [{ label: 'Edit Page', onPress: () => router.push(routes.pageEdit(slug)) }] : []),
+    ...(GIVING_ENABLED && hasFeature('giving') && can(m, 'giving.payouts.manage')
+      ? [{ label: 'Set up giving', hint: 'Wallet and payout account', onPress: () => void setupGiving() }]
+      : []),
     ...(isOwner && !p?.is_verified
       ? [{ label: 'Get verified', hint: 'The check mark, needed for giving', onPress: () => router.push(routes.pageVerify(slug)) }]
       : []),
   ];
+
+  async function setupGiving() {
+    try {
+      const url = await openGivingSetup(slug);
+      await Linking.openURL(url);
+    } catch (err) {
+      Alert.alert("Couldn't set up giving", errorMessage(err));
+    }
+  }
 
   const membershipActions: SheetAction[] =
     m?.membership === 'pending'
@@ -287,6 +301,9 @@ export default function PageScreen() {
             ) : null}
             {canPost ? (
               <Button title="Create a post" onPress={() => router.push(routes.pagePost(slug, p.name, p.has_members))} />
+            ) : null}
+            {GIVING_ENABLED && hasFeature('giving') ? (
+              <Button title="Give" variant="outline" onPress={() => router.push(routes.give(slug))} />
             ) : null}
             {manageActions.length ? (
               <Button title="Manage Page" variant="ghost" size="sm" onPress={() => setSheet('manage')} />
