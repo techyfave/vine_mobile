@@ -1,11 +1,12 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { fetchIngest, useEndLive, useLiveRoom } from '@/features/live/api';
 import { serviceWhen } from '@/features/live/components';
+import { trackEvent } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import { AppText, Button, Card } from '@/ui/components';
 import { colors, fonts, radius, space } from '@/ui/theme';
@@ -18,6 +19,16 @@ export default function LiveScreen() {
   const [ingest, setIngest] = useState<{ rtmps_url: string; stream_key: string } | null>(null);
   const [ingestBusy, setIngestBusy] = useState(false);
   const r = room.data;
+
+  // Count the open once per room, at the status the viewer first landed on.
+  const tracked = useRef(false);
+  useEffect(() => {
+    if (r && !tracked.current) {
+      tracked.current = true;
+      if (r.status === 'live') trackEvent('live_opened', { room: r.id });
+      else if (r.status === 'ended' && r.replay_url) trackEvent('replay_opened', { room: r.id });
+    }
+  }, [r]);
 
   const source = useMemo(() => {
     const uri = r?.status === 'live' ? r.playback_url : r?.status === 'ended' ? r.replay_url : null;

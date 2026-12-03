@@ -8,6 +8,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClie
 import * as ImagePicker from 'expo-image-picker';
 
 import { api, type Schemas, uploadForm } from '@/api/client';
+import { trackEvent } from '@/lib/events';
 import { unwrap } from '@/api/errors';
 
 export type PageCard = Schemas['PageCardOut'];
@@ -151,7 +152,10 @@ export function useFollowPage(slug: string) {
     mutationFn: async (follow: boolean) =>
       unwrap(
         follow
-          ? await api.POST('/api/v1/pages/{slug}/follow', at(slug))
+          ? await api.POST('/api/v1/pages/{slug}/follow', at(slug)).then((res) => {
+              trackEvent('page_followed');
+              return res;
+            })
           : await api.DELETE('/api/v1/pages/{slug}/follow', at(slug)),
       ),
     onSuccess: (res) => {

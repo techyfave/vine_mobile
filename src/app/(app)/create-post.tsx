@@ -9,6 +9,7 @@ import Animated from 'react-native-reanimated';
 import { uploadForm } from '@/api/client';
 import { errorMessage } from '@/api/errors';
 import { useAuth } from '@/auth/AuthProvider';
+import { trackEvent } from '@/lib/events';
 import { displayName } from '@/lib/time';
 import { icons } from '@/ui/assets';
 import type { LiftMode } from '@/features/feed/api';
@@ -95,6 +96,7 @@ export default function CreatePost() {
       );
     },
     onSuccess: () => {
+      trackEvent('post_created', { lift: lift !== 'off', photos: images.length });
       qc.invalidateQueries({ queryKey: ['feed'] });
       router.back();
     },

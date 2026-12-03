@@ -8,6 +8,7 @@ import { api, type Schemas } from '@/api/client';
 import { errorMessage, unwrap } from '@/api/errors';
 import { useAuth } from '@/auth/AuthProvider';
 import { PostCard } from '@/features/feed/PostCard';
+import { trackEvent } from '@/lib/events';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { routes } from '@/lib/routes';
 import { displayName, timeAgo } from '@/lib/time';
@@ -43,6 +44,7 @@ export default function PostDetail() {
     mutationFn: async () =>
       unwrap(await api.POST('/api/v1/feed/posts/{post_id}/comments/', { params: { path: { post_id: id } }, body: { body: body.trim() } })),
     onSuccess: () => {
+      trackEvent('comment_created');
       setBody('');
       qc.invalidateQueries({ queryKey: ['comments', id] });
       qc.invalidateQueries({ queryKey: ['post', id] });

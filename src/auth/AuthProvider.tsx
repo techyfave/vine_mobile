@@ -7,6 +7,7 @@ import { clearTokens, loadTokens, saveTokens } from '@/api/tokens';
 import { deviceInfo } from '@/lib/device';
 import { identify } from '@/lib/sentry';
 import { unregisterPushDevice } from '@/lib/push';
+import { trackEvent } from '@/lib/events';
 
 import type { SocialCredential } from './social';
 
@@ -92,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api.POST('/api/v1/auth/register/', { body: { ...input, device: await deviceInfo() } }),
       );
       await saveTokens(tokens);
+      trackEvent('registration_completed', { method: 'email' });
       await reloadUser();
       setStatus('signedIn');
     },
@@ -111,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }),
       );
       await saveTokens(tokens);
+      if (tokens.is_new_user) trackEvent('registration_completed', { method: credential.provider });
       await reloadUser();
       setStatus('signedIn');
     },
