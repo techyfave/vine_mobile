@@ -104,3 +104,126 @@ export async function fetchIngest(id: string): Promise<{ rtmps_url: string; stre
     stream_key: string;
   };
 }
+
+// --- Live widgets (prayer, sermon notes, visitor responses) ----------------------------------------------------
+
+export type LivePrayer = {
+  id: string;
+  author: { id: string; username: string; name: string };
+  body: string;
+  share_with: 'care_team' | 'room';
+  status: 'open' | 'prayed' | 'removed';
+  created_at: string;
+  mine: boolean;
+};
+
+export type SermonNote = {
+  id: string;
+  title: string;
+  body: string;
+  scripture_refs: { ref: string; translation: string }[];
+  created_at: string;
+};
+
+export type VisitorResponse = {
+  id: string;
+  kind: 'first_time' | 'prayer' | 'decision' | 'connect';
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+  status: 'new' | 'contacted' | 'closed';
+  assigned_to: string | null;
+  created_at: string;
+};
+
+export function usePrayers(roomId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['live', 'prayers', roomId],
+    enabled: Boolean(roomId) && enabled,
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/live/{room_id}/prayer', { params: { path: { room_id: roomId! } } })) as unknown as LivePrayer[],
+  });
+}
+
+export function useCreatePrayer(roomId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { body: string; share_with: 'care_team' | 'room' }) =>
+      unwrap(
+        await api.POST('/api/v1/live/{room_id}/prayer', { params: { path: { room_id: roomId! } }, body }),
+      ) as unknown as LivePrayer,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['live', 'prayers', roomId] }),
+  });
+}
+
+export function useUpdatePrayer(roomId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ prayerId, status }: { prayerId: string; status: 'prayed' | 'removed' }) =>
+      unwrap(
+        await api.PATCH('/api/v1/live/{room_id}/prayer/{prayer_id}', {
+          params: { path: { room_id: roomId!, prayer_id: prayerId } },
+          body: { status },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['live', 'prayers', roomId] }),
+  });
+}
+
+export function useNotes(roomId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['live', 'notes', roomId],
+    enabled: Boolean(roomId) && enabled,
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/live/{room_id}/notes', { params: { path: { room_id: roomId! } } })) as unknown as SermonNote[],
+  });
+}
+
+export function usePublishNote(roomId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { title: string; body: string; scripture_refs: { ref: string; translation: string }[] }) =>
+      api.POST('/api/v1/live/{room_id}/notes', { params: { path: { room_id: roomId! } }, body }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['live', 'notes', roomId] }),
+  });
+}
+
+/** Submit a visitor/response card. Returns the server's thank-you line. */
+export async function submitResponse(
+  roomId: string,
+  body: {
+    kind: 'first_time' | 'prayer' | 'decision' | 'connect';
+    name: string;
+    email: string;
+    phone: string;
+    message: string;
+    consent: boolean;
+  },
+): Promise<string> {
+  const res = unwrap(
+    await api.POST('/api/v1/live/{room_id}/responses', { params: { path: { room_id: roomId } }, body }),
+  ) as unknown as { detail: string };
+  return res.detail;
+}
+
+export function useResponses(roomId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['live', 'responses', roomId],
+    enabled: Boolean(roomId) && enabled,
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/live/{room_id}/responses', { params: { path: { room_id: roomId! } } })) as unknown as VisitorResponse[],
+  });
+}
+
+export function useUpdateResponse(roomId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ responseId, status }: { responseId: string; status: 'new' | 'contacted' | 'closed' }) =>
+      api.PATCH('/api/v1/live/{room_id}/responses/{response_id}', {
+        params: { path: { room_id: roomId!, response_id: responseId } },
+        body: { status },
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['live', 'responses', roomId] }),
+  });
+}

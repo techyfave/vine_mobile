@@ -8,6 +8,7 @@ import { fetchIngest, useEndLive, useLiveRoom } from '@/features/live/api';
 import { LiveInteraction } from '@/features/live/chat';
 import { serviceWhen } from '@/features/live/components';
 import { useLiveRealtime, useLiveSocket } from '@/features/live/socket';
+import { NotesCard, PrayerCard, ResponsesCard, VisitorCard } from '@/features/live/widgets';
 import { trackEvent } from '@/lib/events';
 import { routes } from '@/lib/routes';
 import { AppText, Button, Card } from '@/ui/components';
@@ -129,6 +130,11 @@ export default function LiveScreen() {
           onReact={(kind) => rt.sendReaction(kind, socket.send, socket.status === 'open')}
         />
       ) : null}
+
+      {r.widgets.includes('prayer') && r.status !== 'ended' ? <PrayerCard room={r} /> : null}
+      {r.widgets.includes('sermon_notes') ? <NotesCard room={r} /> : null}
+      {r.widgets.includes('visitor_form') && r.status !== 'ended' ? <VisitorCard room={r} /> : null}
+      {r.can_view_responses ? <ResponsesCard room={r} /> : null}
 
       {r.can_manage ? <ManageCard room={r} ingest={ingest} ingestBusy={ingestBusy} onIngest={showIngest} onEnd={confirmEnd} ending={endLive.isPending} /> : null}
     </ScrollView>

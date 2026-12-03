@@ -168,6 +168,13 @@ export function useLiveRealtime(roomId: string | undefined, enabled: boolean) {
         case 'room.updated':
           qc.setQueryData(['live', 'room', roomId], event.room);
           break;
+        case 'prayer.shared':
+        case 'prayer.removed':
+          qc.invalidateQueries({ queryKey: ['live', 'prayers', roomId] });
+          break;
+        case 'note.published':
+          qc.invalidateQueries({ queryKey: ['live', 'notes', roomId] });
+          break;
         case 'error':
           setSendError(event.detail);
           break;
