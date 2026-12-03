@@ -215,6 +215,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/email/change/request/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Change Request
+         * @description Send a confirmation code to the new address (and a heads-up to the current one).
+         */
+        post: operations["apps_identity_api_email_change_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/change/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Change Confirm
+         * @description Confirm the code sent to the new address; the email (and verified flag) moves over.
+         */
+        post: operations["apps_identity_api_email_change_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password/reset/request/": {
         parameters: {
             query?: never;
@@ -2452,6 +2492,17 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** EmailChangeRequestSchema */
+        EmailChangeRequestSchema: {
+            /** New Email */
+            new_email: string;
+            /**
+             * Password
+             * @description Required for accounts with a password
+             * @default
+             */
+            password: string;
+        };
         /** PasswordResetRequestSchema */
         PasswordResetRequestSchema: {
             /** Email */
@@ -4284,6 +4335,72 @@ export interface operations {
         };
     };
     apps_identity_api_confirm_email_verification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailSchema"];
+                };
+            };
+        };
+    };
+    apps_identity_api_email_change_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequestSchema"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailSchema"];
+                };
+            };
+        };
+    };
+    apps_identity_api_email_change_confirm: {
         parameters: {
             query?: never;
             header?: never;
