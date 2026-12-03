@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 
 import { useAuth } from '@/auth/AuthProvider';
 import { hasSeen, markSeen } from '@/lib/onboarding';
-import { registerForPush } from '@/lib/push';
+import { listenForPushTaps, registerForPush } from '@/lib/push';
 import { duration } from '@/ui/motion';
 import { colors, fonts } from '@/ui/theme';
 
@@ -23,6 +23,7 @@ export default function AppLayout() {
     registerForPush().catch(() => {
       // Push is optional; never block the app on it.
     });
+    return listenForPushTaps();
   }, []);
 
   const finish = useCallback(() => {
@@ -80,6 +81,8 @@ export default function AppLayout() {
         <Stack.Screen name="page/[slug]/event-form" options={{ title: 'Event', presentation: 'modal' }} />
         <Stack.Screen name="page/[slug]/team" options={{ title: 'Team' }} />
         <Stack.Screen name="page/[slug]/verify" options={{ title: 'Verification', presentation: 'modal' }} />
+        <Stack.Screen name="live/[id]" options={{ title: 'Live' }} />
+        <Stack.Screen name="page/[slug]/live-form" options={{ title: 'Service', presentation: 'modal' }} />
       </Stack>
     </OnboardingContext.Provider>
   );
